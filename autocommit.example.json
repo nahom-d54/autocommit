@@ -7,6 +7,7 @@
     },
     "repo_path": "C:/Users/nahom/Desktop/my-project",
     "grouping": "component",
+    "grouping_prompt": "",
     "committers": [
         {
             "name": "Alice Developer",
@@ -28,6 +29,7 @@
         "start_date": "2026-01-01",
         "end_date": "2026-03-31",
         "one_author_per_day": false,
+        "commits_per_day": 1,
         "randomise_times": true,
         "fit_groups_to_date_range": false
     },

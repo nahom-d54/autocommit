@@ -78,6 +78,7 @@ def plan_and_execute(cfg: "AutoCommitConfig") -> list[CommitResult]:
         cwd=cwd,
         max_per_group=cfg.max_files_per_group,
         description=cfg.description,
+        grouping_prompt=cfg.grouping_prompt,
     )
     log.info("Grouped into %d commit(s).", len(groups))
 

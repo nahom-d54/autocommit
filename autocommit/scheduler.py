@@ -49,8 +49,15 @@ def generate_commit_dates(
     if t_end < t_start:
         raise ValueError("schedule.time_end must be on or after schedule.time_start")
 
+    if schedule.commits_per_day < 1:
+        raise ValueError("schedule.commits_per_day must be >= 1")
+
     authors = max(1, num_authors)
-    daily_capacity = 1 if schedule.one_author_per_day else authors
+    daily_capacity = (
+        schedule.commits_per_day
+        if schedule.one_author_per_day
+        else authors * schedule.commits_per_day
+    )
 
     dates: list[datetime] = []
     current = datetime.combine(start.date(), time.min)

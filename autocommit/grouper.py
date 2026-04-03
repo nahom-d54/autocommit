@@ -30,6 +30,7 @@ def group_files(
     cwd: Path | None = None,
     max_per_group: int = 0,
     description: str = "",
+    grouping_prompt: str = "",
 ) -> dict[str, list[str]]:
     """Return ``{group_label: [file, ...]}`` for the given strategy.
 
@@ -47,6 +48,8 @@ def group_files(
         Split groups larger than this (0 = no limit).
     description:
         User-provided project/change description (used by ``"ai"`` strategy).
+    grouping_prompt:
+        Additional user-provided instruction for AI grouping (used by ``"ai"`` strategy).
     """
     groupers = {
         "component": _group_by_component,
@@ -63,7 +66,11 @@ def group_files(
         groups = grouper_fn(files, ai_client=ai_client, cwd=cwd)  # type: ignore[call-arg]
     elif strategy == "ai":
         groups = grouper_fn(
-            files, ai_client=ai_client, cwd=cwd, description=description
+            files,
+            ai_client=ai_client,
+            cwd=cwd,
+            description=description,
+            grouping_prompt=grouping_prompt,
         )  # type: ignore[call-arg]
     else:
         groups = grouper_fn(files)
@@ -169,6 +176,7 @@ def _group_by_ai(
     ai_client: "AIClient",
     cwd: Path | None = None,
     description: str = "",
+    grouping_prompt: str = "",
 ) -> dict[str, list[str]]:
     """Use the AI with a user description + folder structure to produce Pydantic-validated groups."""
     from autocommit.git_utils import get_file_content, get_folder_tree
@@ -185,12 +193,18 @@ def _group_by_ai(
     file_list_text = "\n\n".join(summaries)
 
     desc_section = f"Project description: {description}\n\n" if description else ""
+    instruction_section = (
+        f"Additional grouping instruction: {grouping_prompt}\n\n"
+        if grouping_prompt
+        else ""
+    )
 
     prompt = (
         "You are an expert code analyst. Given the project description, folder structure, "
         "and the list of changed files with short content previews, group the files into "
         "logical commit groups.\n\n"
         f"{desc_section}"
+        f"{instruction_section}"
         f"Folder structure (gitignored files excluded):\n```\n{folder_tree}\n```\n\n"
         "Changed files:\n"
         f"{file_list_text}\n\n"

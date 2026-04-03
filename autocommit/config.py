@@ -47,6 +47,10 @@ class ScheduleConfig:
     # If True, only one commit is scheduled per day total (authors rotate day-to-day).
     # If False, schedule up to one commit per author per day.
     one_author_per_day: bool = False
+    # Maximum number of commits to schedule per day.
+    # - With one_author_per_day=False: applies per author (default behavior = 1/author/day).
+    # - With one_author_per_day=True: applies to the whole day total.
+    commits_per_day: int = 1
     # Whether to randomise timestamps within the window for each commit
     randomise_times: bool = True
     # If True, merge commit groups as needed so all changed files fit in the
@@ -79,6 +83,8 @@ class AutoCommitConfig:
     grouping: GroupingStrategy = "component"
     # User description of the project / what the changes are about (used by 'ai' strategy)
     description: str = ""
+    # Extra instruction for the AI on how to group files (used by 'ai' strategy)
+    grouping_prompt: str = ""
     committers: list[Committer] = field(default_factory=list)
     schedule: ScheduleConfig = field(default_factory=ScheduleConfig)
     # If True, stage + commit immediately; if False, do a dry-run
@@ -113,6 +119,7 @@ class AutoCommitConfig:
             repo_path=data.get("repo_path"),
             grouping=data.get("grouping", "component"),
             description=data.get("description", ""),
+            grouping_prompt=data.get("grouping_prompt", ""),
             committers=committers,
             schedule=sched,
             dry_run=data.get("dry_run", False),

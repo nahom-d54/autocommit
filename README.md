@@ -54,15 +54,16 @@ autocommit [OPTIONS]
 
 ### Core Options
 
-| Flag                      | Default     | Description                                                  |
-| ------------------------- | ----------- | ------------------------------------------------------------ |
-| `-c, --config FILE`       | —           | Path to a JSON config file                                   |
-| `--repo-path PATH`        | cwd         | Target git repository path                                   |
-| `-g, --grouping STRATEGY` | `component` | `component` · `similarity` · `ai` · `filetype` · `directory` |
-| `--description TEXT`      | —           | Project / change description for the `ai` grouping strategy  |
-| `--dry-run`               | off         | Preview the commit plan without writing                      |
-| `--max-files-per-group N` | unlimited   | Split large groups into chunks of N                          |
-| `-v, --verbose`           | off         | Debug logging                                                |
+| Flag                      | Default     | Description                                                   |
+| ------------------------- | ----------- | ------------------------------------------------------------- |
+| `-c, --config FILE`       | —           | Path to a JSON config file                                    |
+| `--repo-path PATH`        | cwd         | Target git repository path                                    |
+| `-g, --grouping STRATEGY` | `component` | `component` · `similarity` · `ai` · `filetype` · `directory`  |
+| `--description TEXT`      | —           | Project / change description for the `ai` grouping strategy   |
+| `--grouping-prompt TEXT`  | —           | Extra AI instruction for how to group files (`--grouping ai`) |
+| `--dry-run`               | off         | Preview the commit plan without writing                       |
+| `--max-files-per-group N` | unlimited   | Split large groups into chunks of N                           |
+| `-v, --verbose`           | off         | Debug logging                                                 |
 
 ```bash
 # Run from anywhere and target a specific repo
@@ -93,16 +94,17 @@ autocommit \
 
 ### Schedule
 
-| Flag                         | Default               | Description                                                  |
-| ---------------------------- | --------------------- | ------------------------------------------------------------ |
-| `--days DAYS`                | `mon,tue,wed,thu,fri` | Comma-separated weekdays                                     |
-| `--time-start HH:MM`         | `09:00`               | Start of daily commit window                                 |
-| `--time-end HH:MM`           | `17:00`               | End of daily commit window                                   |
-| `--start-date DATE`          | now                   | Earliest commit date (inclusive, `YYYY-MM-DD`)               |
-| `--end-date DATE`            | open-ended            | Latest commit date (inclusive, `YYYY-MM-DD`)                 |
-| `--one-author-per-day`       | off                   | Force one commit/day total; rotate authors by day            |
-| `--no-randomise`             | off                   | Place commits at evenly-spaced times instead of random       |
-| `--fit-groups-to-date-range` | off                   | Merge groups if needed so all files fit in schedulable slots |
+| Flag                         | Default               | Description                                                         |
+| ---------------------------- | --------------------- | ------------------------------------------------------------------- |
+| `--days DAYS`                | `mon,tue,wed,thu,fri` | Comma-separated weekdays                                            |
+| `--time-start HH:MM`         | `09:00`               | Start of daily commit window                                        |
+| `--time-end HH:MM`           | `17:00`               | End of daily commit window                                          |
+| `--start-date DATE`          | now                   | Earliest commit date (inclusive, `YYYY-MM-DD`)                      |
+| `--end-date DATE`            | open-ended            | Latest commit date (inclusive, `YYYY-MM-DD`)                        |
+| `--one-author-per-day`       | off                   | Force one commit/day total; rotate authors by day                   |
+| `--commits-per-day N`        | `1`                   | Max commits/day (per author by default, total with one-author mode) |
+| `--no-randomise`             | off                   | Place commits at evenly-spaced times instead of random              |
+| `--fit-groups-to-date-range` | off                   | Merge groups if needed so all files fit in schedulable slots        |
 
 ```bash
 # Commit only on Mon/Wed/Fri between 10am and 4pm
@@ -120,6 +122,10 @@ autocommit --start-date 2026-03-01 --end-date 2026-03-07 \
 autocommit --one-author-per-day \
   --committer "Alice:alice@example.com" \
   --committer "Bob:bob@example.com"
+
+# More natural history: allow multiple commits per author each day
+autocommit --commits-per-day 3 \
+  --committer "Alice:alice@example.com"
 
 # If the date window is tight, merge groups to fit it instead of skipping overflow groups
 autocommit --start-date 2026-03-01 --end-date 2026-03-03 \
@@ -149,6 +155,7 @@ You can store all settings in a JSON file instead of passing flags every time. S
   "repo_path": "C:/Users/nahom/Desktop/my-project",
   "grouping": "ai",
   "description": "E-commerce platform with React frontend and FastAPI backend",
+  "grouping_prompt": "Prefer small commits grouped by feature slices and migration safety.",
   "committers": [
     { "name": "Alice Developer", "email": "alice@example.com" },
     { "name": "Bob Engineer", "email": "bob@example.com" }
@@ -160,6 +167,7 @@ You can store all settings in a JSON file instead of passing flags every time. S
     "start_date": "2026-01-01",
     "end_date": "2026-03-31",
     "one_author_per_day": false,
+    "commits_per_day": 2,
     "randomise_times": true,
     "fit_groups_to_date_range": false
   },
@@ -204,7 +212,7 @@ Groups by the top-level directory only.
 
 ### `ai` (Pydantic-structured)
 
-The most intelligent strategy. You provide a `--description` of the project and the AI receives:
+The most intelligent strategy. You provide a `--description` (and optionally `--grouping-prompt`) and the AI receives:
 
 - Your description
 - The full folder structure (gitignored files excluded)
@@ -214,6 +222,12 @@ The AI returns a **Pydantic-validated** response with labelled groups and reason
 
 ```bash
 autocommit --grouping ai --description "E-commerce platform with React frontend and FastAPI backend" --dry-run
+
+# Optional extra guidance to steer grouping style
+autocommit --grouping ai \
+  --description "E-commerce platform with React frontend and FastAPI backend" \
+  --grouping-prompt "Prefer small, reviewable commits by user flow" \
+  --dry-run
 ```
 
 The Pydantic schema enforces:
@@ -239,7 +253,8 @@ class AIGroupingResponse(BaseModel):
 5. **Schedule** commit timestamps across the configured days/time window.
 
 - Default: up to 1 commit per author per day
-- With `--one-author-per-day`: 1 commit total per day, rotating authors
+- With `--commits-per-day N`: up to N commits per author per day
+- With `--one-author-per-day`: daily cap becomes total/day (still controlled by `--commits-per-day`)
 
 6. **Execute** `git add` + `git commit` for each group (or print the plan in dry-run mode).
 

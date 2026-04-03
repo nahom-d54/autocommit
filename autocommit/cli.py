@@ -108,6 +108,16 @@ def build_parser() -> argparse.ArgumentParser:
         ),
     )
     sched.add_argument(
+        "--commits-per-day",
+        type=int,
+        default=None,
+        help=(
+            "Maximum commits per day. In default mode this is per author; "
+            "with --one-author-per-day it is the total daily cap."
+        ),
+    )
+
+    sched.add_argument(
         "--no-randomise",
         action="store_true",
         help="Disable time randomisation within the daily window.",
@@ -131,6 +141,14 @@ def build_parser() -> argparse.ArgumentParser:
             "Used with --grouping ai. The AI also receives the folder structure."
         ),
     )
+    p.add_argument(
+        "--grouping-prompt",
+        default=None,
+        help=(
+            "Additional instruction for AI grouping behaviour (used with --grouping ai). "
+            "Can be a plain string or a path to a text/markdown file."
+        ),
+    )
 
     # --- Misc ---
     p.add_argument(
@@ -149,11 +167,11 @@ def build_parser() -> argparse.ArgumentParser:
     return p
 
 
-def resolve_description(value: str) -> str:
-    """Return the description text.
+def resolve_text_or_file(value: str) -> str:
+    """Return text from either a literal string or a file path.
 
     If *value* is the path to an existing file, the file contents are returned.
-    Otherwise *value* is treated as a literal description string.
+    Otherwise *value* is treated as a literal string.
     """
     candidate = Path(value)
     if candidate.exists() and candidate.is_file():
@@ -214,6 +232,11 @@ def merge_config(cfg: AutoCommitConfig, args: argparse.Namespace) -> AutoCommitC
         cfg.schedule.end_date = args.end_date
     if args.one_author_per_day:
         cfg.schedule.one_author_per_day = True
+    if args.commits_per_day is not None:
+        if args.commits_per_day < 1:
+            print("Error: --commits-per-day must be >= 1", file=sys.stderr)
+            sys.exit(1)
+        cfg.schedule.commits_per_day = args.commits_per_day
     if args.no_randomise:
         cfg.schedule.randomise_times = False
     if args.fit_groups_to_date_range:
@@ -221,7 +244,9 @@ def merge_config(cfg: AutoCommitConfig, args: argparse.Namespace) -> AutoCommitC
 
     # Description (plain string or path to a file)
     if args.description:
-        cfg.description = resolve_description(args.description)
+        cfg.description = resolve_text_or_file(args.description)
+    if args.grouping_prompt:
+        cfg.grouping_prompt = resolve_text_or_file(args.grouping_prompt)
 
     # Misc
     if args.dry_run:
@@ -272,9 +297,9 @@ def main(argv: list[str] | None = None) -> int:
     )
     log.info(
         "Day mode   : %s",
-        "one commit/day total (rotate authors)"
+        f"up to {cfg.schedule.commits_per_day} commit(s)/day total (rotate authors)"
         if cfg.schedule.one_author_per_day
-        else "up to one commit/author/day",
+        else f"up to {cfg.schedule.commits_per_day} commit(s)/author/day",
     )
     log.info(
         "Fit groups : %s",
