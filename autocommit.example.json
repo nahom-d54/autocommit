@@ -1,0 +1,40 @@
+{
+    "ai": {
+        "base_url": "http://localhost:1234/v1",
+        "model": "local-model",
+        "grouping_model": null,
+        "commit_model": null,
+        "max_tokens": 300,
+        "temperature": 0.4
+    },
+    "repo_path": "C:/Users/nahom/Desktop/my-project",
+    "grouping": "component",
+    "grouping_prompt": "",
+    "committers": [
+        {
+            "name": "Alice Developer",
+            "email": "alice@example.com"
+        },
+        {
+            "name": "Bob Engineer",
+            "email": "bob@example.com"
+        }
+    ],
+    "schedule": {
+        "days": [
+            "mon",
+            "wed",
+            "fri"
+        ],
+        "time_start": "09:00",
+        "time_end": "17:00",
+        "start_date": "2026-01-01",
+        "end_date": "2026-03-31",
+        "one_author_per_day": false,
+        "commits_per_day": 1,
+        "randomise_times": true,
+        "fit_groups_to_date_range": false
+    },
+    "dry_run": false,
+    "max_files_per_group": 0
+}

@@ -1,0 +1,13 @@
+[project]
+name = "automations"
+version = "0.1.0"
+description = "AI-powered git commit automation with intelligent file grouping"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "openai>=1.0",
+    "pydantic>=2.0",
+]
+
+[project.scripts]
+autocommit = "autocommit.cli:main"
