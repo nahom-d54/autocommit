@@ -38,7 +38,7 @@ autocommit
 
 ```bash
 # Clone & install in editable mode
-cd automations
+cd autocommit
 pip install -e .
 ```
 
